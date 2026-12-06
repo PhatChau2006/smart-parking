@@ -1,0 +1,14 @@
+{
+  "name": "smart-parking",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node-red --userDir . --settings settings.js"
+  },
+  "dependencies": {
+    "@flowfuse/node-red-dashboard": "^1.29.0",
+    "dotenv": "^16.4.7",
+    "node-red": "^4.0.9",
+    "nodemailer": "^10.4.0"
+  }
+}
