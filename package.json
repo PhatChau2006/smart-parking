@@ -3,12 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "node-red --userDir . --settings settings.js"
+    "start": "node-red --userDir . --settings setting.js"
   },
   "dependencies": {
     "@flowfuse/node-red-dashboard": "^1.29.0",
     "dotenv": "^16.4.7",
     "node-red": "^4.0.9",
-    "nodemailer": "^10.4.0"
+    "node-red-node-email": "5.2.5"
   }
 }

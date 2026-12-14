@@ -1,10 +1,9 @@
 node_modules/
 .env
-*.bak
-*.backup
-*_cred.json
-.config*
-context/
 data/
+context/
 lib/
-.node-red*/
+.config*.json*
+*.backup
+*.bak
+flow_cred.json

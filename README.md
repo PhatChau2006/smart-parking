@@ -1,56 +1,35 @@
-# Smart Parking V2
+# Smart Parking
 
-ESP32 đọc cảm biến và điều khiển thanh chắn. HiveMQ chuyển bản tin MQTT giữa ESP32 và Node-RED. Node-RED phục vụ Dashboard và kết nối Supabase, Gemini, Gmail SMTP.
+## Chạy trên Windows
 
-## 1. Cài HiveMQ Lab bằng Docker Desktop trên Windows
-
-1. Cài và mở [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/). Chờ Docker Engine chạy, rồi mở PowerShell và chạy `docker version`. Kết quả cần có cả **Client** và **Server**.
-2. Đăng nhập [HiveMQ Platform](https://app.hivemq.com/), chọn **Download HiveMQ Software → Lab Package → Docker**. Dùng khóa Lab do HiveMQ cấp cho tài khoản của bạn. [Hướng dẫn HiveMQ Lab](https://docs.hivemq.com/hivemq-platform/get-started-with-hivemq.html#run-hivemq-on-docker)
-3. Chạy hai dòng sau trong PowerShell. Khi được hỏi, dán khóa Lab của bạn.
-
-   ```powershell
-   $env:HIVEMQ_LICENSE_KEY = Read-Host "Nhập khóa HiveMQ Lab"
-   docker run -d --name hivemq -p 127.0.0.1:8080:8080 -p 127.0.0.1:1883:1883 --pull=always -e HIVEMQ_LICENSE_KEY -e HIVEMQ_LOG_BASED_CLUSTERING_ENABLED=true hivemq/hivemq4:latest
-   ```
-
-   Lần đầu Docker sẽ tải image. Hai cổng được mở cho chính laptop để thử local. Cổng `1883` dùng cho MQTT và `8080` dùng cho HiveMQ Control Center.
-
-4. Kiểm tra container và broker.
-
-   ```powershell
-   docker ps --filter "name=hivemq"
-   docker logs --tail 30 hivemq
-   Test-NetConnection 127.0.0.1 -Port 1883
-   ```
-
-   Container cần hiện **Up**, log báo HiveMQ đã khởi động và PowerShell hiện `TcpTestSucceeded : True`.
-
-### Những lần chạy sau
-
-Mở Docker Desktop, rồi bấm **Start** ở dòng `hivemq` trong **Containers** hoặc chạy `docker start hivemq`. Lệnh `docker run` ở trên dùng cho lần tạo container.
-
-### Nếu cổng 1883 đang bận
-
-Nếu Mosquitto đang dùng cổng đó, có thể dừng Mosquitto trong **Windows Services**. Nếu muốn giữ Mosquitto chạy, dùng `-p 127.0.0.1:1884:1883` khi tạo container HiveMQ. Đổi **Port** trong Node-RED thành `1884` theo bước bên dưới. Nếu đã tạo container với ánh xạ cũ, dừng và đổi tên container cũ trước khi tạo container mới cùng tên `hivemq`.
-
-## 2. Chạy Node-RED V2
-
-Cài Node.js, rồi chạy trong thư mục đã clone:
+Mở PowerShell tại thư mục dự án. Cài Node.js LTS trước khi chạy.
 
 ```powershell
-npm ci
-npm start
+npm.cmd install
+Copy-Item .env.example .env
+npm.cmd start
 ```
 
-`npm ci` cài thư viện lần đầu. Những lần sau chạy `npm start`. Mở [Node-RED Editor](http://127.0.0.1:1887/editor/). Node-RED tự nạp `flows.json`.
+Điền cấu hình trong `.env` trước khi chạy. Khi sửa `.env`, khởi động lại Node-RED. Mở [Editor](http://127.0.0.1:1888/editor/) hoặc [Dashboard](http://127.0.0.1:1888/dashboard). Nếu cổng đang bận, sửa `SMART_PARKING_PORT` và mở URL theo cổng mới.
 
-- **MQTT:** Flow đã cấu hình HiveMQ local tại `127.0.0.1:1883`. Nếu dùng cổng khác, mở **Nhận MQTT · ba ô đỗ → bút chì cạnh broker → Port**, rồi **Update → Done → Deploy**. Với listener local trong hướng dẫn này, giữ TLS tắt. Node MQTT hiện **connected** khi kết nối thành công.
-- **Supabase, Gemini và SMTP:** Mở **Smart Parking · V2 → Environment Variables**, điền giá trị vào các dòng có sẵn, rồi **Done → Deploy**. Nếu tạo project Supabase mới, chạy [schema.sql](schema.sql) một lần trong SQL Editor để tạo bảng lịch sử. Giữ khóa dịch vụ riêng khi chia sẻ flow.
-- **ESP32 thật:** Điền Wi-Fi và cấu hình broker trong [IoT.ino](IoT.ino) trước khi nạp. Để ESP32 kết nối, broker cần có listener truy cập được trên mạng nội bộ và firmware cần dùng IP nội bộ của laptop. Ánh xạ `127.0.0.1` trong hướng dẫn trên dùng cho lần thử ngay trên laptop.
+## Cấu hình dịch vụ
 
-## Tệp chính
+- **MQTT** — Khởi động broker trước. Nếu broker chạy cùng máy với Node-RED, dùng `MQTT_HOST=127.0.0.1` và `MQTT_PORT=1883`. Nếu broker yêu cầu tài khoản, điền thêm `MQTT_USERNAME` và `MQTT_PASSWORD`. ESP32 dùng IP mạng nội bộ của máy chạy broker và cùng cổng MQTT. Chỉ chạy một flow xử lý thật cho cùng bãi đỗ để tránh ghi dữ liệu hoặc gửi email trùng.
+- **Supabase** — Điền Project URL, publishable key và secret key của project nhóm. Với project mới, chạy `schema.sql` trong SQL Editor để tạo bảng lịch sử. Với project nhóm đã có bảng, dùng cấu hình hiện có. Nếu Confirm email đang bật, tài khoản mới cần xác nhận email.
+- **Gemini** — Điền `GEMINI_API_KEY` và tên model mà khóa của nhóm có quyền dùng trong `GEMINI_MODEL`. Luồng đăng nhập dùng Supabase Auth và có thể cấu hình riêng với Gemini.
+- **Gmail SMTP** — Điền Gmail gửi ở `SMTP_USER`, mật khẩu ứng dụng ở `SMTP_PASS` và địa chỉ nhận ở `ALERT_TO`. Gói dùng `smtp.gmail.com` cổng 465. Mở node Gmail trong Editor để cấu hình tài khoản gửi.
+- **ESP32** — Mở `SmartParking.ino`, điền Wi-Fi, host MQTT và thông tin broker của máy chạy thật trước khi upload.
 
-- [IoT.ino](IoT.ino) chứa firmware ESP32.
-- [flows.json](flows.json) chứa flow Node-RED V2.
-- [settings.js](settings.js) cấu hình Node-RED.
-- [schema.sql](schema.sql) khởi tạo bảng lịch sử trên Supabase.
+## Tìm code khi vấn đáp
+
+| Chức năng | Điểm cần chỉ trong Editor hoặc mã nguồn |
+|---|---|
+| Điều khiển thanh chắn | Nút Mở/Đóng → Function kiểm tra và xử lý lệnh → MQTT Out → `callback()` trong firmware |
+| Giám sát chỗ đỗ | MQTT In nhận ba ô → kiểm tra và tổng hợp → Dashboard A1–A3 |
+| Ghi và đọc Supabase | Node HTTP Request POST ghi lịch sử và GET đọc lịch sử |
+| Đăng ký, đăng nhập | HTTP In → kiểm tra tài khoản → HTTP Request Supabase Auth → tạo cookie → HTTP Response |
+| Phiên Dashboard | `setting.js` giữ phiên trong RAM, kiểm tra Dashboard và làm mới token khi cần |
+| Cảnh báo email | MQTT nhiệt độ → soạn email và chống gửi trùng → node e-mail và nhánh Catch khi gửi lỗi |
+| Chatbot | HTTP In → truy vấn lịch sử → HTTP Request Gemini → HTTP Response |
+
+Chia sẻ mã nguồn và `.env.example`. Mỗi thành viên cấu hình `.env` trên máy của mình.
