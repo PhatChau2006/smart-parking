@@ -9,6 +9,7 @@
     "@flowfuse/node-red-dashboard": "^1.29.0",
     "dotenv": "^16.4.7",
     "node-red": "^4.0.9",
-    "node-red-node-email": "5.2.5"
+    "node-red-node-email": "5.2.5",
+    "node-red-contrib-postgresql": "0.16.2"
   }
 }

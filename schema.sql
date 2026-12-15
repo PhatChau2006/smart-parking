@@ -4,7 +4,7 @@ create table if not exists public.parking_events (
   id text primary key,
   kind text not null check (kind in ('occupancy', 'temperature', 'barrier-command')),
   received_at bigint not null,
-  payload jsonb not null,
+  event_data jsonb not null,
   created_at timestamptz not null default now()
 );
 create index if not exists parking_events_kind_time_idx
